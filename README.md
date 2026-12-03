@@ -10,7 +10,7 @@ The UI is in Estonian. All strings live in [`lib/i18n/et.ts`](lib/i18n/et.ts).
 
 ## Features
 
-- **Auth**: email + password, or a magic link (Supabase Auth). `/trips/*` is protected.
+- **Auth**: username + password only, so no emails are ever sent (see "Accounts without email" below). `/trips/*` is protected.
 - **Trips**: name, destination, start and end date. The timeline shows one section for every date in the range.
 - **Stops**: day, time, Google Places search (stores `place_id`, name, address, lat/lng), price + currency (EUR by default) and a short description. You can edit, delete and reorder stops. New stops slot into the day by time.
 - **Timeline**: sticky day headers show the date and that day's total. Tap a card to expand it and see notes (markdown) and stop checklists.
@@ -24,13 +24,14 @@ The UI is in Estonian. All strings live in [`lib/i18n/et.ts`](lib/i18n/et.ts).
 ```
 app/
   actions/            Server actions (all writes) – stops, checklists, share, trips
-  auth/               Magic-link callback + sign-out route
+  auth/               Sign-out route
   login/  trips/  share/[token]/
 components/
   ui/                 NavBar, Card, PrimaryButton, Loader, Modal (sheet), Logo
   trip/               TripWorkspace, Timeline, DayHeader, StopCard, StopForm,
                       PlaceSearch, MapView, Checklist, CostsSummary, ShareDialog …
 lib/
+  auth/username.ts    Username rules + username → internal email mapping
   access.ts           Single access gate: member (RLS) or validated share token
   data.ts             Loaders for trips, stops, checklists
   supabase/           Browser, server, admin (service role) clients + proxy helper
@@ -49,6 +50,14 @@ proxy.ts              Session refresh + route protection (Next.js 16 "proxy")
 - `SUPABASE_SERVICE_ROLE_KEY` is only read in `lib/supabase/admin.ts`, which imports `server-only`. The build fails if that file ends up in client code.
 - Notes are rendered as markdown with raw HTML disabled.
 
+### Accounts without email
+
+Supabase Auth identifies users by email, so each username maps to an internal address, `<username>@users.tripline.local`. That domain never receives mail.
+
+- **Sign-up** runs on the server (`app/actions/auth.ts`). It calls `auth.admin.createUser` with `email_confirm: true`, so the account is active immediately and no confirmation email goes out.
+- **Sign-in** happens in the browser with `signInWithPassword`. Supabase's rate limits therefore apply per visitor, not to the Railway server.
+- **No self-service password reset.** If a user forgets their password, reset it in Supabase: **Authentication → Users → the user → Reset password**, or call `auth.admin.updateUserById` with a new password.
+
 ---
 
 ## Setup & deploy
@@ -57,8 +66,10 @@ proxy.ts              Session refresh + route protection (Next.js 16 "proxy")
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open **SQL Editor**, paste [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it.
-3. Under **Authentication → Providers → Email**, make sure Email is enabled. Magic links use the same provider.
-4. From **Project Settings → API**, copy the project URL, the `anon` key and the `service_role` key.
+3. Run [`supabase/migrations/0002_usernames.sql`](supabase/migrations/0002_usernames.sql) the same way.
+4. Under **Authentication → Providers → Email**, keep **Email** enabled, because password sign-in uses it. Turn **Confirm email** off.
+5. Under **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. This blocks sign-ups through Supabase's public API, where real email addresses could be used. Sign-up in the app still works because it uses the admin API.
+6. From **Project Settings → API**, copy the project URL, the `anon` key and the `service_role` key.
 
 ### 2. Google Maps key
 
@@ -77,7 +88,7 @@ Without a Maps key the app still works. Places are entered by hand and the map t
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Never prefix with `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Referrer-restricted browser key |
 | `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Optional |
-| `NEXT_PUBLIC_APP_URL` | e.g. `https://tripline.up.railway.app`. Used for share links and auth redirects |
+| `NEXT_PUBLIC_APP_URL` | e.g. `https://tripline.up.railway.app`. Used for share links |
 
 `NEXT_PUBLIC_*` values are inlined at **build** time. If you change one, redeploy.
 
@@ -92,7 +103,7 @@ See [`.env.example`](.env.example).
 
 ### 5. Allow the Railway domain
 
-- **Supabase → Authentication → URL Configuration**: set **Site URL** to `https://<your-domain>` and add `https://<your-domain>/auth/callback` to **Redirect URLs**.
+- **Supabase → Authentication → URL Configuration**: set **Site URL** to `https://<your-domain>`. No redirect URLs are needed, because the app sends no emails.
 - **Google Cloud → Credentials → your key → Website restrictions**: add `https://<your-domain>/*`.
 
 ### 6. Demo data (optional)

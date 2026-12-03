@@ -8,7 +8,7 @@ import { Logo } from "./Logo";
 import { LinkButton } from "./PrimaryButton";
 
 export interface NavUser {
-  email: string;
+  username: string;
   displayName: string | null;
 }
 
@@ -47,7 +47,7 @@ export function NavBar({ user }: { user: NavUser | null }) {
       ]
     : [];
   const isActive = (href: string) => pathname === href;
-  const name = user?.displayName || user?.email || "";
+  const name = user?.displayName || user?.username || "";
   const initial = name.slice(0, 1).toUpperCase();
 
   const logout = (

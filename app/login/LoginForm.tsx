@@ -2,87 +2,72 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { registerUser } from "@/app/actions/auth";
 import { Card } from "@/components/ui/Card";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { PASSWORD_MIN_LENGTH, isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/auth/username";
 import { t } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "signin" | "signup";
 
-export function LoginForm({ next, initialMode, callbackError }: { next: string; initialMode: Mode; callbackError: boolean }) {
+export function LoginForm({ next, initialMode }: { next: string; initialMode: Mode }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [busy, setBusy] = useState<"password" | "magic" | null>(null);
-  const [error, setError] = useState<string | null>(callbackError ? t.auth.callbackError : null);
-  const [info, setInfo] = useState<string | null>(null);
-
-  const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setBusy("password");
     setError(null);
-    setInfo(null);
-    const supabase = createClient();
-    if (mode === "signin") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setError(t.auth.error);
-        setBusy(null);
-        return;
-      }
-      router.replace(next);
-      router.refresh();
-      return;
-    }
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: redirectTo(), data: { display_name: displayName.trim() || null } },
-    });
-    setBusy(null);
-    if (error) return setError(error.message);
-    if (data.session) {
-      router.replace(next);
-      router.refresh();
-    } else {
-      setInfo(t.auth.signUpSent);
-    }
-  }
+    const name = normalizeUsername(username);
 
-  async function sendMagicLink() {
-    if (!email) {
-      setError(`${t.auth.email}: ${t.common.required.toLowerCase()}`);
-      return;
+    if (mode === "signup") {
+      if (!isValidUsername(name)) return setError(t.auth.usernameInvalid);
+      if (password.length < PASSWORD_MIN_LENGTH) return setError(t.auth.passwordHint);
     }
-    setBusy("magic");
-    setError(null);
-    setInfo(null);
-    const { error } = await createClient().auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
-    setBusy(null);
-    if (error) setError(error.message);
-    else setInfo(t.auth.magicLinkSent);
+
+    setBusy(true);
+    if (mode === "signup") {
+      const created = await registerUser(name, password);
+      if (!created.ok) {
+        setBusy(false);
+        return setError(created.error);
+      }
+    }
+
+    const { error } = await createClient().auth.signInWithPassword({ email: usernameToEmail(name), password });
+    if (error) {
+      setBusy(false);
+      return setError(t.auth.error);
+    }
+    router.replace(next);
+    router.refresh();
   }
 
   return (
     <Card className="!p-6 sm:!p-8">
       <h1 className="text-2xl font-semibold">{mode === "signin" ? t.auth.title : t.auth.signUpTitle}</h1>
 
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
-        {mode === "signup" && (
-          <div>
-            <label htmlFor="displayName" className="field-label">
-              {t.auth.displayName} <span className="font-normal text-slate-400">({t.common.optional})</span>
-            </label>
-            <input id="displayName" className="field-input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" maxLength={80} />
-          </div>
-        )}
+      <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
         <div>
-          <label htmlFor="email" className="field-label">{t.auth.email}</label>
-          <input id="email" type="email" required className="field-input" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          <label htmlFor="username" className="field-label">{t.auth.username}</label>
+          <input
+            id="username"
+            required
+            className="field-input"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={30}
+            aria-describedby={mode === "signup" ? "username-hint" : undefined}
+          />
+          {mode === "signup" && <p id="username-hint" className="mt-1 text-xs text-slate-500">{t.auth.usernameHint}</p>}
         </div>
         <div>
           <label htmlFor="password" className="field-label">{t.auth.password}</label>
@@ -90,34 +75,26 @@ export function LoginForm({ next, initialMode, callbackError }: { next: string; 
             id="password"
             type="password"
             required
-            minLength={mode === "signup" ? 8 : undefined}
             className="field-input"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === "signin" ? "current-password" : "new-password"}
+            maxLength={72}
             aria-describedby={mode === "signup" ? "pw-hint" : undefined}
           />
           {mode === "signup" && <p id="pw-hint" className="mt-1 text-xs text-slate-500">{t.auth.passwordHint}</p>}
         </div>
 
+        {mode === "signup" && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">{t.auth.noRecovery}</p>}
+
         <div aria-live="polite">
           {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          {info && <p className="rounded-xl bg-accent-50 px-3 py-2 text-sm text-accent-800">{info}</p>}
         </div>
 
-        <PrimaryButton type="submit" className="w-full" loading={busy === "password"} disabled={busy !== null}>
+        <PrimaryButton type="submit" className="w-full" loading={busy}>
           {mode === "signin" ? t.auth.signIn : t.auth.signUp}
         </PrimaryButton>
       </form>
-
-      {mode === "signin" && (
-        <div className="mt-6 border-t border-slate-100 pt-6">
-          <p className="mb-3 text-center text-sm text-slate-500">{t.auth.orMagic}</p>
-          <PrimaryButton variant="secondary" className="w-full" onClick={sendMagicLink} loading={busy === "magic"} disabled={busy !== null}>
-            {t.auth.magicLink}
-          </PrimaryButton>
-        </div>
-      )}
 
       <p className="mt-6 text-center text-sm text-slate-600">
         {mode === "signin" ? t.auth.noAccount : t.auth.haveAccount}{" "}
@@ -127,7 +104,6 @@ export function LoginForm({ next, initialMode, callbackError }: { next: string; 
           onClick={() => {
             setMode(mode === "signin" ? "signup" : "signin");
             setError(null);
-            setInfo(null);
           }}
         >
           {mode === "signin" ? t.auth.switchToSignUp : t.auth.switchToSignIn}

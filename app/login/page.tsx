@@ -11,12 +11,12 @@ function safeNext(next: string | undefined) {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; mode?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; mode?: string }>;
 }) {
   const sp = await searchParams;
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
-      <LoginForm next={safeNext(sp.next)} initialMode={sp.mode === "signup" ? "signup" : "signin"} callbackError={Boolean(sp.error)} />
+      <LoginForm next={safeNext(sp.next)} initialMode={sp.mode === "signup" ? "signup" : "signin"} />
     </div>
   );
 }

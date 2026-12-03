@@ -18,7 +18,10 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
   const navUser = user
-    ? { email: user.email ?? "", displayName: (user.user_metadata?.display_name as string | undefined) ?? null }
+    ? {
+        username: (user.user_metadata?.username as string | undefined) ?? "",
+        displayName: (user.user_metadata?.display_name as string | undefined) ?? null,
+      }
     : null;
 
   return (
