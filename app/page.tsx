@@ -22,6 +22,9 @@ export default async function LandingPage() {
               </LinkButton>
             </>
           )}
+          <LinkButton href="/demo" variant="secondary">
+            {t.landing.demo}
+          </LinkButton>
         </div>
       </section>
 

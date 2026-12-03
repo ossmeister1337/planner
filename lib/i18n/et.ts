@@ -22,6 +22,7 @@ export const et = {
     pitch:
       "Planeeri reis päev-päevalt: peatused ajajoonel, kõik asukohad ühel kaardil, märkmed, pakkimisnimekirjad ja kulud. Jaga valmis plaani reisikaaslastega ühe lingiga.",
     cta: "Alusta tasuta",
+    demo: "Vaata näidisreisi",
     ctaLoggedIn: "Ava minu reisid",
     features: [
       { title: "Päevade ajajoon", text: "Iga peatus kellaaja, koha, hinna ja kirjeldusega." },
@@ -82,6 +83,11 @@ export const et = {
     label: (n: number) => `Päev ${n}`,
     total: "Päeva kulu",
     empty: "Sellel päeval pole veel peatusi.",
+  },
+  demo: {
+    title: "Näidisreis",
+    banner: "See on näidisreis – kõik on ainult vaatamiseks. Uuri ajajoont, kaarti, nimekirju ja kulusid.",
+    cta: "Loo oma reis",
   },
   picker: {
     day: "Päev",
