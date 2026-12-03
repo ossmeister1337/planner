@@ -9,7 +9,7 @@ export function Spinner({ className = "h-6 w-6" }: { className?: string }) {
   );
 }
 
-/** Spinner or skeleton shown while data from Supabase or Google Maps loads. */
+/** Spinner or skeleton shown while data or Google Maps loads. */
 export function Loader({ variant = "spinner", label = t.common.loading, lines = 3 }: {
   variant?: "spinner" | "skeleton";
   label?: string;

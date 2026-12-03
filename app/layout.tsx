@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { NavBar } from "@/components/ui/NavBar";
 import { t } from "@/lib/i18n";
-import { getUser } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/auth/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,13 +16,8 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await getUser();
-  const navUser = user
-    ? {
-        username: (user.user_metadata?.username as string | undefined) ?? "",
-        displayName: (user.user_metadata?.display_name as string | undefined) ?? null,
-      }
-    : null;
+  const user = await getCurrentUser();
+  const navUser = user ? { username: user.username, displayName: user.display_name } : null;
 
   return (
     <html lang="et">

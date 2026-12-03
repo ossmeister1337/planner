@@ -1,67 +1,44 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { query, queryOne } from "./db";
 import type { Checklist, ChecklistBundle, ChecklistItem, Stop, Trip, TripBundle } from "./types";
 
 const STOP_COLUMNS =
-  "id, trip_id, date, time, place_id, place_name, address, lat, lng, price, currency, description, notes, sort_order, created_at";
+  "id, trip_id, date, time::text as time, place_id, place_name, address, lat, lng, price, currency, description, notes, sort_order, created_at";
 
-function normalizeStop(row: Record<string, unknown>): Stop {
-  const s = row as unknown as Stop;
-  return {
-    ...s,
-    price: s.price == null ? null : Number(s.price),
-    lat: s.lat == null ? null : Number(s.lat),
-    lng: s.lng == null ? null : Number(s.lng),
-  };
+export function loadStops(tripId: string): Promise<Stop[]> {
+  return query<Stop>(
+    `select ${STOP_COLUMNS} from stops where trip_id = $1 order by date, sort_order, created_at`,
+    [tripId],
+  );
 }
 
-export async function loadStops(db: SupabaseClient, tripId: string): Promise<Stop[]> {
-  const { data, error } = await db
-    .from("stops")
-    .select(STOP_COLUMNS)
-    .eq("trip_id", tripId)
-    .order("date")
-    .order("sort_order")
-    .order("created_at");
-  if (error) throw error;
-  return (data ?? []).map(normalizeStop);
+export async function loadChecklists(tripId: string): Promise<ChecklistBundle> {
+  const [checklists, items] = await Promise.all([
+    query<Checklist>(
+      "select id, trip_id, stop_id, title, created_at from checklists where trip_id = $1 order by created_at",
+      [tripId],
+    ),
+    query<ChecklistItem>(
+      `select i.id, i.checklist_id, i.text, i.is_done, i.sort_order
+         from checklist_items i join checklists c on c.id = i.checklist_id
+        where c.trip_id = $1
+        order by i.sort_order, i.created_at`,
+      [tripId],
+    ),
+  ]);
+  return { checklists, items };
 }
 
-export async function loadChecklists(db: SupabaseClient, tripId: string): Promise<ChecklistBundle> {
-  const { data: lists, error } = await db
-    .from("checklists")
-    .select("id, trip_id, stop_id, title, created_at")
-    .eq("trip_id", tripId)
-    .order("created_at");
-  if (error) throw error;
-  const checklists = (lists ?? []) as Checklist[];
-  if (checklists.length === 0) return { checklists, items: [] };
-
-  const { data: items, error: itemsError } = await db
-    .from("checklist_items")
-    .select("id, checklist_id, text, is_done, sort_order")
-    .in(
-      "checklist_id",
-      checklists.map((c) => c.id),
-    )
-    .order("sort_order")
-    .order("created_at");
-  if (itemsError) throw itemsError;
-  return { checklists, items: (items ?? []) as ChecklistItem[] };
+export function loadTrip(tripId: string): Promise<Trip | null> {
+  return queryOne<Trip>(
+    "select id, owner_id, name, destination, start_date, end_date, currency, created_at from trips where id = $1",
+    [tripId],
+  );
 }
 
-export async function loadTrip(db: SupabaseClient, tripId: string): Promise<Trip | null> {
-  const { data } = await db
-    .from("trips")
-    .select("id, owner_id, name, destination, start_date, end_date, currency, created_at")
-    .eq("id", tripId)
-    .maybeSingle();
-  return (data as Trip | null) ?? null;
-}
-
-export async function loadBundle(db: SupabaseClient, tripId: string): Promise<TripBundle | null> {
-  const trip = await loadTrip(db, tripId);
+export async function loadBundle(tripId: string): Promise<TripBundle | null> {
+  const trip = await loadTrip(tripId);
   if (!trip) return null;
-  const [stops, lists] = await Promise.all([loadStops(db, tripId), loadChecklists(db, tripId)]);
+  const [stops, lists] = await Promise.all([loadStops(tripId), loadChecklists(tripId)]);
   return { trip, stops, ...lists };
 }

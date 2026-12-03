@@ -47,6 +47,8 @@ export const et = {
     switchToSignIn: "Logi sisse",
     passwordHint: "Vähemalt 8 märki",
     error: "Vale kasutajanimi või parool.",
+    notConfigured: "Rakenduse seadistus on puudulik (andmebaas pole ühendatud). Teata administraatorile.",
+    tooManyAttempts: "Liiga palju ebaõnnestunud katseid. Proovi 15 minuti pärast uuesti.",
   },
   trips: {
     title: "Minu reisid",

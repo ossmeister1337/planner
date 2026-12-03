@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
 import { t } from "@/lib/i18n";
 import { LoginForm } from "./LoginForm";
 
@@ -14,6 +16,7 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; mode?: string }>;
 }) {
   const sp = await searchParams;
+  if (await getCurrentUser()) redirect(safeNext(sp.next));
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
       <LoginForm next={safeNext(sp.next)} initialMode={sp.mode === "signup" ? "signup" : "signin"} />

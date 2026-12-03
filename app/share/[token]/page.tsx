@@ -4,11 +4,10 @@ import { joinSharedTrip } from "@/app/actions/share";
 import { TripWorkspace } from "@/components/trip/TripWorkspace";
 import { Card } from "@/components/ui/Card";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { findShareLink } from "@/lib/access";
+import { findShareLink, getMemberRole } from "@/lib/access";
+import { getCurrentUser } from "@/lib/auth/session";
 import { loadBundle } from "@/lib/data";
 import { t } from "@/lib/i18n";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getUser } from "@/lib/supabase/server";
 
 type Params = { params: Promise<{ token: string }> };
 
@@ -17,7 +16,7 @@ export const metadata: Metadata = { title: t.share.title, robots: { index: false
 export default async function SharedTripPage({ params }: Params) {
   const { token } = await params;
   const link = await findShareLink(token);
-  const bundle = link ? await loadBundle(createAdminClient(), link.trip_id) : null;
+  const bundle = link ? await loadBundle(link.trip_id) : null;
 
   if (!link || !bundle) {
     return (
@@ -30,17 +29,10 @@ export default async function SharedTripPage({ params }: Params) {
     );
   }
 
-  const user = await getUser();
-  let isMember = false;
-  if (user) {
-    const { data } = await createAdminClient()
-      .from("trip_members")
-      .select("role")
-      .eq("trip_id", link.trip_id)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    isMember = Boolean(data && (data.role !== "viewer" || link.permission === "view"));
-  }
+  const user = await getCurrentUser();
+  const role = user ? await getMemberRole(link.trip_id, user.id) : null;
+  // Already a member with at least the access this link would grant.
+  const isMember = Boolean(role && (role !== "viewer" || link.permission === "view"));
   const canEdit = link.permission === "edit";
   const join = joinSharedTrip.bind(null, token);
 

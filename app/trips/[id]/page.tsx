@@ -1,40 +1,33 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { TripWorkspace } from "@/components/trip/TripWorkspace";
+import { getMemberRole } from "@/lib/access";
+import { getCurrentUser } from "@/lib/auth/session";
 import { loadBundle } from "@/lib/data";
-import type { Role } from "@/lib/types";
-import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/db";
 
 type Params = { params: Promise<{ id: string }> };
 
-const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
-
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
-  if (!isUuid(id)) return {};
-  const supabase = await createClient();
-  const { data } = await supabase.from("trips").select("name").eq("id", id).maybeSingle();
-  return { title: data?.name ?? undefined };
+  const user = await getCurrentUser();
+  if (!user || !(await getMemberRole(id, user.id))) return {};
+  const bundle = await loadBundle(id);
+  return { title: bundle?.trip.name };
 }
 
 export default async function TripPage({ params }: Params) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect(`/login?next=/trips/${id}`);
 
-  // RLS ensures only members get rows back.
-  const [bundle, { data: member }] = await Promise.all([
-    loadBundle(supabase, id),
-    supabase.from("trip_members").select("role").eq("trip_id", id).eq("user_id", user.id).maybeSingle(),
-  ]);
-  if (!bundle || !member) notFound();
+  const role = await getMemberRole(id, user.id);
+  if (!role) notFound();
+  const bundle = await loadBundle(id);
+  if (!bundle) notFound();
 
-  const role = member.role as Role;
   return (
     <TripWorkspace
       initial={bundle}

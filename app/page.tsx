@@ -1,10 +1,10 @@
 import { Card } from "@/components/ui/Card";
 import { LinkButton } from "@/components/ui/PrimaryButton";
 import { t } from "@/lib/i18n";
-import { getUser } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/auth/session";
 
 export default async function LandingPage() {
-  const user = await getUser();
+  const user = await getCurrentUser();
   return (
     <div className="mx-auto max-w-5xl px-4 pb-20 pt-12 sm:pt-20">
       <section className="max-w-2xl">

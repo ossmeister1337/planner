@@ -3,10 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { LinkButton } from "@/components/ui/PrimaryButton";
+import { getCurrentUser } from "@/lib/auth/session";
 import { dayCount, formatRange } from "@/lib/dates";
+import { query } from "@/lib/db";
 import { t } from "@/lib/i18n";
 import { formatTotals, sumByCurrency } from "@/lib/money";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: t.trips.title };
 
@@ -22,18 +23,22 @@ interface TripRow {
 }
 
 export default async function TripsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/login?next=/trips");
 
-  const { data, error } = await supabase
-    .from("trips")
-    .select("id, owner_id, name, destination, start_date, end_date, currency, stops(price, currency)")
-    .order("start_date", { ascending: true });
-  if (error) console.error(error);
-  const trips = (data ?? []) as TripRow[];
+  const trips = await query<TripRow>(
+    `select t.id, t.owner_id, t.name, t.destination, t.start_date, t.end_date, t.currency,
+            coalesce(
+              json_agg(json_build_object('price', s.price, 'currency', s.currency)) filter (where s.id is not null),
+              '[]'
+            ) as stops
+       from trips t
+       join trip_members m on m.trip_id = t.id and m.user_id = $1
+       left join stops s on s.trip_id = t.id
+      group by t.id
+      order by t.start_date, t.created_at`,
+    [user.id],
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
