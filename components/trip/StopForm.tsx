@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
+import { TimeSelect } from "@/components/ui/TimeSelect";
 import { formatDayLong } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { CURRENCIES } from "@/lib/money";
@@ -94,10 +95,7 @@ export function StopForm({ open, onClose, stop, defaultDate }: StopFormProps) {
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor={`${formId}-time`} className="field-label">{t.stop.time}</label>
-            <input id={`${formId}-time`} type="time" className="field-input w-32" value={time} onChange={(e) => setTime(e.target.value)} />
-          </div>
+          <TimeSelect label={t.stop.time} value={time} onChange={setTime} />
         </div>
 
         <div>

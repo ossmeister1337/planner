@@ -83,6 +83,13 @@ export const et = {
     total: "Päeva kulu",
     empty: "Sellel päeval pole veel peatusi.",
   },
+  picker: {
+    day: "Päev",
+    month: "Kuu",
+    year: "Aasta",
+    hour: "Tund",
+    minute: "Minut",
+  },
   stop: {
     add: "Lisa peatus",
     addToDay: "Lisa peatus sellele päevale",
