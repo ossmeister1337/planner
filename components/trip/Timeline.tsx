@@ -12,16 +12,18 @@ interface TimelineProps {
   expanded: Set<string>;
   onToggle: (stopId: string) => void;
   highlightId: string | null;
+  /** Prefix for heading ids when several timelines share a page. */
+  idPrefix?: string;
 }
 
 /** Vertical timeline grouped by day. */
-export function Timeline({ expanded, onToggle, highlightId }: TimelineProps) {
+export function Timeline({ expanded, onToggle, highlightId, idPrefix = "" }: TimelineProps) {
   const { days, trip, capabilities, actions } = useTrip();
 
   return (
     <div className="space-y-6">
       {days.map((day) => {
-        const headingId = `day-${day.date}`;
+        const headingId = `${idPrefix}day-${day.date}`;
         return (
           <section key={day.date} aria-labelledby={headingId}>
             <DayHeader

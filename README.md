@@ -2,7 +2,7 @@
 
 Plan a trip day by day in one place: a vertical timeline of stops (time, place, price, description), all locations on one map, notes and checklists, a cost overview, and share links for travel companions.
 
-**Stack:** Next.js 16 (App Router, TypeScript) · Railway PostgreSQL (`pg`) · Tailwind CSS · Google Maps JavaScript API + Places API (New) via `@vis.gl/react-google-maps` · deployed on Railway.
+**Stack:** Next.js 16 (App Router, TypeScript) · Railway PostgreSQL (`pg`) · Tailwind CSS · Google Maps JavaScript API + Places API (New) via `@vis.gl/react-google-maps` · `motion` (landing page animations) · deployed on Railway.
 
 The UI is in Estonian. All strings live in [`lib/i18n/et.ts`](lib/i18n/et.ts).
 
@@ -19,18 +19,45 @@ The UI is in Estonian. All strings live in [`lib/i18n/et.ts`](lib/i18n/et.ts).
 - **Costs**: per-day totals, the trip total and a per-day breakdown. Totals recalculate on every change. Mixed currencies are summed separately, with no exchange-rate conversion.
 - **Sharing**: the owner creates **view** or **edit** links (random 192-bit tokens) and can revoke them. Signed-in visitors can add a shared trip to their own trips and become a viewer or editor.
 
+## Landing page
+
+`/` is a marketing page for visitors who aren't signed in. Signed-in users are redirected to `/trips`.
+
+- **Sections** live in `components/landing/`: Hero, HeroBackground, ProblemStrip, FeatureRow, HowItWorks, DemoTabs, Audience, MobileShowcase, Roadmap, Faq, FinalCta, Footer. Shared pieces are DeviceFrame, SectionHeading and Reveal.
+- **Copy** is in `lib/i18n/et.ts` under `landing` and `legal`. **Animation settings** (durations, easing, variants) are in `lib/motion.ts`. Reduced motion turns off movement, parallax, the Ken Burns zoom, line drawing and the slideshow.
+- **Hero photos** are self-hosted Unsplash images in `public/images/`. Credits are in [`public/images/CREDITS.md`](public/images/CREDITS.md).
+- **Product visuals**: every screenshot slot shows `public/screenshots/<name>.webp` if the file exists. Otherwise it shows a live mockup built from the app's own components (`components/landing/mockups/`) with the demo trip from `lib/demo.ts`, so the page never shows a broken image. The hero timeline is always live, because it plays a small "stop slides in, total ticks up" demo.
+- **SEO**: page metadata, `app/opengraph-image.jpg` (regenerate with `npm run og-image`), `sitemap.xml`, `robots.txt`, and the privacy and terms pages `/privaatsus` and `/tingimused`.
+
+### Real screenshots (optional, dev-only)
+
+```bash
+# 1. Create the demo account + "Lissabon & Sintra" trip in the Railway database
+railway run env DEMO_PASSWORD='<long password>' npm run db:seed
+# 2. Capture screenshots from the deployed app (one-time: npx playwright install chromium)
+DEMO_PASSWORD='<same password>' npm run screenshots
+# 3. Commit public/screenshots/*.webp and app/opengraph-image.jpg, then push
+```
+
+The script logs in as `tripline-demo` on `SCREENSHOT_BASE_URL` (defaults to `NEXT_PUBLIC_APP_URL`). It captures timeline, map, expanded stop, costs and share dialog at 1440×900, plus timeline and map at 390×844. It writes optimised WebP files and rebuilds the OG image. Playwright is a dev dependency only and isn't used by the production build.
+
 ## Project structure
 
 ```
 app/
+  (marketing)/        Landing page "/"
+  (app)/              Product pages with the nav bar: login, trips, share/[token], demo, privaatsus, tingimused
   actions/            Server actions (all writes) – auth, stops, checklists, share, trips
   auth/signout/       Sign-out route
-  login/  trips/  share/[token]/
+  sitemap.ts  robots.ts  opengraph-image.jpg
 components/
-  ui/                 NavBar, Card, PrimaryButton, Loader, Modal (sheet), Logo
+  landing/            Landing sections, device frames, live mockups
+  ui/                 NavBar, Card, PrimaryButton, Loader, Modal (sheet), Logo, DateSelect, TimeSelect
   trip/               TripWorkspace, Timeline, DayHeader, StopCard, StopForm,
                       PlaceSearch, MapView, Checklist, CostsSummary, ShareDialog …
 lib/
+  demo.ts             "Lissabon & Sintra" demo trip (for /demo and the landing mockups)
+  motion.ts           Landing animation settings
   db.ts               Postgres pool + query helpers (DATABASE_URL)
   auth/               Password hashing, sessions, login rate limit, username rules
   access.ts           Single access gate: trip member or validated share token
@@ -41,7 +68,9 @@ db/
   seed.sql            One demo trip
 scripts/
   migrate.mjs         Applies pending migrations (runs before `next start`)
-  seed.mjs            Loads db/seed.sql
+  seed.mjs            Loads db/seed.sql (+ demo account when DEMO_PASSWORD is set)
+  screenshots.ts      Playwright product screenshots (dev-only)
+  og-image.mjs        Builds app/opengraph-image.jpg
 proxy.ts              Redirects to /login when there is no session cookie
 ```
 
@@ -106,7 +135,7 @@ Register once in the deployed app. Then load [`db/seed.sql`](db/seed.sql) in one
 - paste it into **Railway → Postgres → Data → Query**, or
 - run `railway run npm run db:seed` with the Railway CLI linked to the app service.
 
-It creates **"Pikk nädalavahetus Riias"** (a 3-day Riga trip with stops, notes and two checklists) for the earliest registered user, plus a read-only link at `/share/demo-riia-vaade-0001`.
+It creates **"Lissabon & Sintra"**: a 4-day trip starting two weeks from today, with 13 stops, notes, a packing list and a Sintra list. The owner is the `tripline-demo` account if it exists, otherwise the earliest registered user. It also creates a read-only link at `/share/demo-lissabon-vaade-0001`. Without the database, the same trip is always viewable at **`/demo`**.
 
 ---
 
@@ -117,7 +146,9 @@ It creates **"Pikk nädalavahetus Riias"** (a 3-day Riga trip with stops, notes 
 | `npm run build` | Production build. Run it before every push |
 | `npm start` | Apply migrations, then start the production server on `$PORT` (defaults to 3000) |
 | `npm run db:migrate` | Apply pending migrations only |
-| `npm run db:seed` | Load the demo trip |
+| `npm run db:seed` | Load the demo trip (`DEMO_PASSWORD=…` also creates the `tripline-demo` account) |
+| `npm run screenshots` | Capture landing-page screenshots with Playwright (dev-only, see above) |
+| `npm run og-image` | Rebuild the Open Graph image |
 | `npm run typecheck` | TypeScript check only |
 
 ## Extending

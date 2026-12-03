@@ -49,3 +49,37 @@ body {
   .stop-highlight { animation: none; }
   html { scroll-behavior: auto !important; }
 }
+
+/* ---------- Landing page ---------- */
+html {
+  scroll-behavior: smooth;
+}
+
+/* CTA micro-interactions: transform/filter only, hover devices only. */
+.cta-btn {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease-out, background-color 200ms ease-out;
+}
+.cta-arrow {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cta-btn:hover { transform: translateY(-1px); }
+  .cta-btn:hover .cta-arrow { transform: translateX(2px); }
+}
+.cta-btn:active { transform: scale(0.98); }
+
+/* Final CTA: very slow, low-contrast gradient drift (transform only). */
+@keyframes cta-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.cta-drift {
+  animation: cta-drift 15s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .cta-btn, .cta-arrow { transition: none; }
+  .cta-btn:hover, .cta-btn:active, .cta-btn:hover .cta-arrow { transform: none; }
+  .cta-drift { animation: none; }
+}

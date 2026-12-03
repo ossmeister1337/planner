@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { NavBar } from "@/components/ui/NavBar";
 import { t } from "@/lib/i18n";
-import { getCurrentUser } from "@/lib/auth/session";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: `${t.app.name} – ${t.app.tagline}`, template: `%s · ${t.app.name}` },
-  description: t.landing.pitch,
+  description: t.landing.meta.description,
+  openGraph: { siteName: t.app.name, locale: "et_EE", type: "website" },
 };
 
 export const viewport: Viewport = {
@@ -15,10 +16,8 @@ export const viewport: Viewport = {
   themeColor: "#088577",
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
-  const navUser = user ? { username: user.username, displayName: user.display_name } : null;
-
+/** Root shell. The nav bar lives in app/(app)/layout.tsx; the landing page has its own header. */
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="et">
       <body className="min-h-dvh">
@@ -26,10 +25,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:shadow"
         >
-          Liigu sisu juurde
+          {t.common.skipToContent}
         </a>
-        <NavBar user={navUser} />
-        <main id="main">{children}</main>
+        {children}
       </body>
     </html>
   );
