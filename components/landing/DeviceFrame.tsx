@@ -6,6 +6,16 @@ import { t } from "@/lib/i18n";
 import { HOVER_LIFT } from "@/lib/motion";
 import { useMotionPrefs } from "./useMotionPrefs";
 
+/**
+ * Phone corners scale with the phone's width, so a small phone on mobile isn't
+ * a pill. "horizontal% / vertical%" keeps the corners circular on a 390×844 screen
+ * (≈ 9% of the width ≈ 4.2% of the height).
+ */
+const PHONE_RADIUS = {
+  outer: { borderRadius: "9% / 4.2%" },
+  inner: { borderRadius: "7.4% / 3.4%" },
+} as const;
+
 interface DeviceFrameProps {
   variant: "browser" | "phone";
   children: ReactNode;
@@ -38,8 +48,9 @@ export function DeviceFrame({ variant, children, className = "", mockLabel }: De
       {/* Deeper shadow fades in on hover (opacity only). */}
       <div
         className={`pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 ${
-          variant === "phone" ? "rounded-[2.6rem]" : "rounded-2xl"
+          variant === "phone" ? "" : "rounded-2xl"
         } shadow-[0_30px_80px_-20px_rgba(15,23,42,0.45)]`}
+        style={variant === "phone" ? PHONE_RADIUS.outer : undefined}
         aria-hidden="true"
       />
       {variant === "browser" ? (
@@ -58,9 +69,9 @@ export function DeviceFrame({ variant, children, className = "", mockLabel }: De
           {content}
         </div>
       ) : (
-        <div className="relative rounded-[2.6rem] bg-slate-900 p-2 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.5)] ring-1 ring-slate-700">
-          <div className="relative overflow-hidden rounded-[2.1rem] bg-white">
-            <span className="absolute left-1/2 top-2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-slate-900" aria-hidden="true" />
+        <div className="relative bg-slate-900 p-[2%] shadow-[0_20px_60px_-24px_rgba(15,23,42,0.5)] ring-1 ring-slate-700" style={PHONE_RADIUS.outer}>
+          <div className="relative overflow-hidden bg-white" style={PHONE_RADIUS.inner}>
+            <span className="absolute left-1/2 top-[1.1%] z-10 aspect-[5/1] w-[24%] -translate-x-1/2 rounded-full bg-slate-900" aria-hidden="true" />
             {content}
           </div>
         </div>
