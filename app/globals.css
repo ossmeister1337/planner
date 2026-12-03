@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nav-h: 3.5rem;
+  --tabs-h: 3rem;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+@layer components {
+  .field-label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+  .field-input {
+    @apply block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 disabled:bg-slate-100;
+  }
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2;
+  }
+  .prose-notes {
+    @apply text-sm leading-relaxed text-slate-700;
+  }
+  .prose-notes p { @apply my-1.5; }
+  .prose-notes ul { @apply my-1.5 list-disc pl-5; }
+  .prose-notes ol { @apply my-1.5 list-decimal pl-5; }
+  .prose-notes a { @apply text-accent-700 underline; }
+  .prose-notes strong { @apply font-semibold text-slate-900; }
+  .prose-notes h1, .prose-notes h2, .prose-notes h3 { @apply mt-2 font-semibold text-slate-900; }
+  .prose-notes code { @apply rounded bg-slate-100 px-1; }
+}
+
+@keyframes highlight-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 146, 0); }
+  30% { box-shadow: 0 0 0 6px rgba(14, 165, 146, 0.35); }
+}
+.stop-highlight {
+  animation: highlight-pulse 1.2s ease-in-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop-highlight { animation: none; }
+  html { scroll-behavior: auto !important; }
+}
