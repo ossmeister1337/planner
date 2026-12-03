@@ -84,8 +84,8 @@ export function StopForm({ open, onClose, stop, defaultDate }: StopFormProps) {
       }
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-4">
-        <div className="grid grid-cols-[1fr_auto] gap-3">
-          <div>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3">
+          <div className="min-w-0">
             <label htmlFor={`${formId}-day`} className="field-label">{t.stop.day}</label>
             <select id={`${formId}-day`} className="field-input" value={date} onChange={(e) => setDate(e.target.value)} data-autofocus>
               {days.map((d) => (

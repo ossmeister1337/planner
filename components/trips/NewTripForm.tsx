@@ -31,7 +31,7 @@ export function NewTripForm({ today }: { today: string }) {
           <label htmlFor="destination" className="field-label">{t.trips.destination}</label>
           <input id="destination" name="destination" maxLength={120} className="field-input" placeholder={t.trips.destinationPlaceholder} />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 sm:gap-3">
+        <div className="space-y-4">
           <DateSelect label={t.trips.startDate} name="start_date" value={start} onChange={changeStart} fromYear={year - 1} toYear={year + 5} />
           <DateSelect
             label={t.trips.endDate}

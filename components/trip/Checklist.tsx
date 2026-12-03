@@ -83,7 +83,7 @@ export function Checklist({ checklist, items, compact = false }: { checklist: Ch
           <label htmlFor={inputId} className="sr-only">{t.checklist.itemPlaceholder}</label>
           <input
             id={inputId}
-            className="field-input !py-2 text-sm"
+            className="field-input"
             placeholder={t.checklist.itemPlaceholder}
             value={text}
             maxLength={300}

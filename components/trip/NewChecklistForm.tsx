@@ -25,7 +25,7 @@ export function NewChecklistForm({ stopId }: { stopId: string | null }) {
       <label htmlFor={id} className="sr-only">{t.checklist.new}</label>
       <input
         id={id}
-        className="field-input !py-2 text-sm"
+        className="field-input"
         placeholder={t.checklist.newPlaceholder}
         value={title}
         maxLength={120}

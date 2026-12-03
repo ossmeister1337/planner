@@ -21,7 +21,7 @@ export function NotesEditor({ stop }: { stop: Stop }) {
         <label htmlFor={id} className="field-label">{t.stop.notes}</label>
         <textarea
           id={id}
-          className="field-input min-h-[140px] font-mono text-sm"
+          className="field-input min-h-[140px]"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={20000}

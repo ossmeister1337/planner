@@ -31,21 +31,21 @@ export function DateSelect({ label, name, value, onChange, fromYear, toYear }: D
   }
 
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="field-label">{label}</legend>
       {name && <input type="hidden" name={name} value={value} />}
-      <div className="grid grid-cols-[4.5rem_1fr_5.5rem] gap-1.5">
-        <select aria-label={t.picker.day} className="field-input px-2 tabular-nums" value={d} onChange={(e) => set(y, m, Number(e.target.value))}>
+      <div className="grid grid-cols-[5rem_minmax(0,1fr)_6rem] gap-2">
+        <select aria-label={t.picker.day} className="field-input tabular-nums" value={d} onChange={(e) => set(y, m, Number(e.target.value))}>
           {Array.from({ length: daysInMonth(y, m) }, (_, i) => i + 1).map((n) => (
             <option key={n} value={n}>{n}.</option>
           ))}
         </select>
-        <select aria-label={t.picker.month} className="field-input px-2" value={m} onChange={(e) => set(y, Number(e.target.value), d)}>
+        <select aria-label={t.picker.month} className="field-input" value={m} onChange={(e) => set(y, Number(e.target.value), d)}>
           {MONTHS.map((name, i) => (
             <option key={name} value={i + 1}>{name}</option>
           ))}
         </select>
-        <select aria-label={t.picker.year} className="field-input px-2 tabular-nums" value={y} onChange={(e) => set(Number(e.target.value), m, d)}>
+        <select aria-label={t.picker.year} className="field-input tabular-nums" value={y} onChange={(e) => set(Number(e.target.value), m, d)}>
           {years.map((n) => (
             <option key={n} value={n}>{n}</option>
           ))}

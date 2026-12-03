@@ -22,13 +22,13 @@ export function TimeSelect({ label, value, onChange }: TimeSelectProps) {
   const minutes = minute && !BASE_MINUTES.includes(minute) ? [...BASE_MINUTES, minute].sort() : BASE_MINUTES;
 
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="field-label">{label}</legend>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <select
           id={`${id}-h`}
           aria-label={t.picker.hour}
-          className="field-input w-[4.75rem] tabular-nums"
+          className="field-input w-[5.25rem] tabular-nums"
           value={hour}
           onChange={(e) => onChange(e.target.value ? `${e.target.value}:${minute || "00"}` : "")}
         >
@@ -40,7 +40,7 @@ export function TimeSelect({ label, value, onChange }: TimeSelectProps) {
         <span aria-hidden="true" className="font-semibold text-slate-500">:</span>
         <select
           aria-label={t.picker.minute}
-          className="field-input w-[4.75rem] tabular-nums"
+          className="field-input w-[5.25rem] tabular-nums"
           value={minute}
           disabled={!hour}
           onChange={(e) => onChange(`${hour}:${e.target.value}`)}
